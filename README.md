@@ -70,6 +70,7 @@ All on the Echo Show 8 (2nd gen):
 | v1.6.53 | v0.2.0 (test builds) | updates by hand with the `arm64` and the `arm` build; catalog mode as TECHO5's add-on manager starts it (simulated, beside the Add-ons card): took over an install by hand, NetBird's archive from `bin/`, same peer; direct (P2P) links with no port opened |
 | v1.6.54 | v0.2.0 | NetBird's client 0.83.2: updates by hand over v0.1.1 with the `arm64` and the `arm` build (0.81.4 deleted, same peer, direct links); catalog mode simulated again: took over a running install by hand, and a second catalog supervisor left the first and its daemon alone; back to v0.1.1 by hand, peer unchanged |
 | v1.6.54 | v0.2.1 | NetBird at warn: over an hour 8 KB written to flash and 3 log lines, against about 290 KB an hour with v0.1.1; updates by hand over v0.1.1 with the `arm64` and the `arm` build; catalog mode simulated: took over the install by hand, same peer, its log on stdout; back to v0.1.1 by hand, peer unchanged |
+| v1.6.57 | v0.2.2 | NetBird's client 0.84.0: updates by hand over v0.1.1 with the `arm64` and the `arm` build (0.81.4 deleted, same peer, direct links); `up` with the add-on's flags and the setup key from `NB_SETUP_KEY` passes 0.84.0's new flag checks; back to v0.1.1 by hand, peer unchanged |
 
 Releases before v1.6.45 have not been tried.
 
