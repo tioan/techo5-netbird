@@ -6,6 +6,8 @@ All notable changes to techo5-netbird. The format follows
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-01
+
 ### Changed
 
 - NetBird's client 0.84.0 instead of 0.83.2, pinned by its size and SHA-256 as before. An update
@@ -91,7 +93,8 @@ The first release: NetBird for TECHO5 devices as an add-on outside TECHO5, as pr
 - READMEs in English and German, and [docs/client-binary.md](https://github.com/tioan/techo5-netbird/blob/main/docs/client-binary.md) on why the add-on
   uses NetBird's own binary.
 
-[Unreleased]: https://github.com/tioan/techo5-netbird/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/tioan/techo5-netbird/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/tioan/techo5-netbird/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/tioan/techo5-netbird/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/tioan/techo5-netbird/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/tioan/techo5-netbird/compare/v0.1.0...v0.1.1
