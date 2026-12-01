@@ -6,6 +6,11 @@ All notable changes to techo5-netbird. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The add-on is built with Go 1.26.11 instead of 1.26.0, with the Go standard library's security
+  fixes since 1.26.0. `go.mod` names the toolchain, and the release and CI workflows build with it.
+
 ## [0.2.2] - 2026-12-01
 
 ### Changed
