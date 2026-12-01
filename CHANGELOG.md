@@ -6,6 +6,14 @@ All notable changes to techo5-netbird. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- NetBird's client 0.84.0 instead of 0.83.2, pinned by its size and SHA-256 as before. An update
+  fetches it and deletes 0.83.2. Among NetBird's fixes, on Linux a drop rule in an access policy now
+  drops traffic before DNAT, so it can no longer open a published port. The add-on's calls of
+  NetBird's command line were checked against 0.84.0's reorganized flags: `up` still takes the setup
+  key from `NB_SETUP_KEY`, and the daemon options still go to `service run`.
+
 ## [0.2.1] - 2026-11-27
 
 ### Changed
