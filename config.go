@@ -21,6 +21,43 @@ type config struct {
 	// Routes are the networks the device may take routes from the mesh to (routes.go): none at first,
 	// and then it takes no routes at all.
 	Routes []string `json:"routes,omitempty"`
+	// PQMLKEM is NetBird's post-quantum ML-KEM key exchange (pqMode): off at first.
+	PQMLKEM string `json:"pq_mlkem,omitempty"`
+}
+
+// pqMode is how the device uses NetBird's ML-KEM exchange, which adds a post-quantum preshared key to
+// each WireGuard link: off; permissive, with it where the peer takes part and without it where not; or
+// strict, with no link to a peer that does not take part.
+type pqMode string
+
+const (
+	pqOff        pqMode = "off"
+	pqPermissive pqMode = "permissive"
+	pqStrict     pqMode = "strict"
+)
+
+// parsePQMode reads a mode as given on the command line or kept in config.json; none is off.
+func parsePQMode(s string) (pqMode, error) {
+	switch m := pqMode(strings.ToLower(strings.TrimSpace(s))); m {
+	case "", pqOff:
+		return pqOff, nil
+	case pqPermissive, pqStrict:
+		return m, nil
+	}
+	return pqOff, fmt.Errorf("%q: off, permissive or strict", s)
+}
+
+// enabled and strict are the mode as NetBird's two settings for it: strict applies only with ML-KEM on.
+func (m pqMode) enabled() bool { return m == pqPermissive || m == pqStrict }
+func (m pqMode) strict() bool  { return m == pqStrict }
+
+// pqMode is the configured mode. A value the add-on does not know is off, and logged.
+func (c config) pqMode() pqMode {
+	m, err := parsePQMode(c.PQMLKEM)
+	if err != nil {
+		logf("pq_mlkem in %s: %v; taken as off", configPath(), err)
+	}
+	return m
 }
 
 // defaultManagement is NetBird's own management server.

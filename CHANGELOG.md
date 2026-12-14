@@ -6,7 +6,20 @@ All notable changes to techo5-netbird. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `techo5-netbird pq-mlkem off|permissive|strict`: NetBird's post-quantum ML-KEM exchange
+  (netbirdio/netbird#7098), off by default. Permissive adds a post-quantum preshared key to links
+  with peers that have it on and keeps the others as they were; strict connects only to such peers.
+  The mode is kept in `config.json` (`pq_mlkem`), said on `join`, and written into a joined device's
+  profile before NetBird starts; a new mode restarts NetBird. `status` shows the mode set, the one
+  NetBird runs, and how many connected peers have a quantum-resistant link. Rosenpass stays off.
+
 ### Changed
+
+- NetBird's client 0.85.1 instead of 0.84.0, pinned by its size and SHA-256 as before. An update
+  fetches it and deletes 0.84.0. 0.85.0 brought the ML-KEM exchange; with it off, links are as
+  before.
 
 - The add-on is built with Go 1.26.11 instead of 1.26.0, with the Go standard library's security
   fixes since 1.26.0. `go.mod` names the toolchain, and the release and CI workflows build with it.

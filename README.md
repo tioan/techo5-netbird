@@ -206,6 +206,25 @@ selection to the listed networks, and selects again within 15 seconds when anoth
 Turning routes on or off restarts NetBird. The device never routes for others and takes no exit
 node.
 
+## Post-quantum keys (ML-KEM)
+
+Off until you turn it on. NetBird's ML-KEM exchange (from NetBird 0.85.0 on) adds a post-quantum
+preshared key to each WireGuard link, so traffic recorded today cannot be decrypted later with a
+quantum computer. Both ends need it on for a link to get the key:
+
+```sh
+techo5-netbird pq-mlkem permissive   # the key with peers that have it on, links as before with the rest
+techo5-netbird pq-mlkem strict       # no link at all to peers that do not have it on
+techo5-netbird pq-mlkem off          # links without the key (the default)
+techo5-netbird pq-mlkem              # the mode set
+```
+
+A new mode restarts NetBird. `status` shows the mode set and the one NetBird runs, with how many
+connected peers have a quantum-resistant link. The first key is agreed over NetBird's Signal
+server, and new keys every few minutes over UDP port 51833 inside the mesh. Rosenpass, NetBird's
+older post-quantum option, stays off. Strict mode cuts off every peer without ML-KEM, Home Assistant's included if it has it
+off.
+
 ## Day to day
 
 ```sh
@@ -213,7 +232,7 @@ techo5-netbird status
 ```
 
 It says whether the add-on starts at boot, whether NetBird runs and is connected, under which name
-and address, the routes in use, and what is wrong if anything is. The log is
+and address, the routes in use, the ML-KEM mode, and what is wrong if anything is. The log is
 `/data/techo5-netbird/techo5-netbird.log`, NetBird's warnings and errors included. At 1 MB it is kept as `.1`
 and a new one is begun.
 

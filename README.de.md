@@ -218,6 +218,26 @@ später hinzugekommene. Das Add-on begrenzt die Auswahl auf die freigegebenen Ne
 innerhalb von 15 Sekunden, falls eine weitere Route auftaucht. Beim Ein- oder Ausschalten der Routen
 startet NetBird neu. Das Gerät routet nie für andere und nutzt keinen Exit-Node.
 
+## Post-Quanten-Schlüssel (ML-KEM)
+
+Standardmäßig aus. NetBirds ML-KEM-Austausch (ab NetBird 0.85.0) ergänzt jede WireGuard-Verbindung um
+einen Post-Quanten-Preshared-Key. So lässt sich heute mitgeschnittener Verkehr auch später nicht mit
+einem Quantencomputer entschlüsseln. Eine Verbindung bekommt den Schlüssel nur, wenn beide Seiten
+ML-KEM eingeschaltet haben:
+
+```sh
+techo5-netbird pq-mlkem permissive   # Schlüssel mit Peers, die es eingeschaltet haben, sonst wie bisher
+techo5-netbird pq-mlkem strict       # gar keine Verbindung zu Peers ohne ML-KEM
+techo5-netbird pq-mlkem off          # Verbindungen ohne den Schlüssel (Standard)
+techo5-netbird pq-mlkem              # eingestellten Modus anzeigen
+```
+
+Ein neuer Modus startet NetBird neu. `status` zeigt den eingestellten Modus und den, mit dem NetBird
+läuft, und wie viele verbundene Peers eine quantenresistente Verbindung haben. Der erste Schlüssel
+wird über NetBirds Signal-Server ausgehandelt, neue Schlüssel alle paar Minuten über UDP-Port 51833
+innerhalb des Mesh. Rosenpass, NetBirds ältere Post-Quanten-Option, bleibt aus. Im Strict-Modus ist jeder Peer ohne ML-KEM abgeschnitten,
+auch Home Assistant, wenn es ML-KEM aus hat.
+
 ## Im Alltag
 
 ```sh
@@ -225,7 +245,7 @@ techo5-netbird status
 ```
 
 Zeigt, ob das Add-on beim Booten startet, ob NetBird läuft und verbunden ist, unter welchem Namen und
-welcher Adresse, welche Routen genutzt werden und was gegebenenfalls nicht stimmt. Das Log liegt unter
+welcher Adresse, welche Routen genutzt werden, den ML-KEM-Modus und was gegebenenfalls nicht stimmt. Das Log liegt unter
 `/data/techo5-netbird/techo5-netbird.log` und enthält auch NetBirds Warnungen und Fehler. Ab 1 MB wird es
 als `.1` gesichert und neu begonnen.
 

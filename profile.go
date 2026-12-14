@@ -18,8 +18,9 @@ import (
 // The device takes nothing from the network: no DNS, no server routes, no IPv6, no SSH server, no
 // Rosenpass, and no client routes unless networks are listed (routes.go). Its own firewall is on, so
 // the owner's access policies decide which ports each peer reaches, under TECHO5's tailnet chain, which
-// stays the ceiling. Its interface is netbird0, the name TECHO5's firewall knows it by.
-func profileSettings(routesOn bool) map[string]string {
+// stays the ceiling. Its interface is netbird0, the name TECHO5's firewall knows it by. ML-KEM is as the
+// add-on's setting says (pqMode), so a profile changed by hand is set back to it too.
+func profileSettings(routesOn bool, pq pqMode) map[string]string {
 	return map[string]string{
 		"WgIface":             `"` + iface + `"`,
 		"DisableFirewall":     "false",
@@ -30,12 +31,14 @@ func profileSettings(routesOn bool) map[string]string {
 		"ServerSSHAllowed":    "false",
 		"RosenpassEnabled":    "false",
 		"DisableAutoConnect":  "false",
+		"MLKEMEnabled":        fmt.Sprint(pq.enabled()),
+		"MLKEMStrict":         fmt.Sprint(pq.strict()),
 	}
 }
 
 // enforceProfile writes profileSettings into the profile at path, and answers which it changed. Nothing
 // to do without a profile (not joined yet: join says them all), or with each already so.
-func enforceProfile(path string, routesOn bool) ([]string, error) {
+func enforceProfile(path string, routesOn bool, pq pqMode) ([]string, error) {
 	b, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
@@ -48,7 +51,7 @@ func enforceProfile(path string, routesOn bool) ([]string, error) {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	var changed []string
-	for k, v := range profileSettings(routesOn) {
+	for k, v := range profileSettings(routesOn, pq) {
 		if strings.TrimSpace(string(c[k])) != v {
 			c[k] = json.RawMessage(v)
 			changed = append(changed, k)
