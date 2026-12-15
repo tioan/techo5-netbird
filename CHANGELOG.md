@@ -13,7 +13,10 @@ All notable changes to techo5-netbird. The format follows
   with peers that have it on and keeps the others as they were; strict connects only to such peers.
   The mode is kept in `config.json` (`pq_mlkem`), said on `join`, and written into a joined device's
   profile before NetBird starts; a new mode restarts NetBird. `status` shows the mode set, the one
-  NetBird runs, and how many connected peers have a quantum-resistant link. Rosenpass stays off.
+  NetBird runs, and how many connected peers have a quantum-resistant link. Rosenpass stays off. New
+  keys a peer starts toward the device need TECHO5's release after v1.6.76, whose firewall lets them
+  in on `netbird0` ([HuskerMinion/techo5#1016](https://github.com/HuskerMinion/techo5/issues/1016));
+  before it, links keep working and stay quantum-resistant.
 
 ### Changed
 

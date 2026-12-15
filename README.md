@@ -220,10 +220,13 @@ techo5-netbird pq-mlkem              # the mode set
 ```
 
 A new mode restarts NetBird. `status` shows the mode set and the one NetBird runs, with how many
-connected peers have a quantum-resistant link. The first key is agreed over NetBird's Signal
-server, and new keys every few minutes over UDP port 51833 inside the mesh. Rosenpass, NetBird's
-older post-quantum option, stays off. Strict mode cuts off every peer without ML-KEM, Home Assistant's included if it has it
-off.
+connected peers have a quantum-resistant link. The first key is agreed over NetBird's Signal server,
+and new keys every few minutes over UDP port 51833 inside the mesh. TECHO5's firewall lets new keys
+from peers in from the release after v1.6.76 on
+([HuskerMinion/techo5#1016](https://github.com/HuskerMinion/techo5/issues/1016)); before it, the
+links work and stay quantum-resistant, but new keys a peer starts toward the device are lost.
+Rosenpass, NetBird's older post-quantum option, stays off. Strict mode cuts off every peer without
+ML-KEM, Home Assistant's included if it has it off.
 
 ## Day to day
 

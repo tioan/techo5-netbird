@@ -235,8 +235,11 @@ techo5-netbird pq-mlkem              # eingestellten Modus anzeigen
 Ein neuer Modus startet NetBird neu. `status` zeigt den eingestellten Modus und den, mit dem NetBird
 läuft, und wie viele verbundene Peers eine quantenresistente Verbindung haben. Der erste Schlüssel
 wird über NetBirds Signal-Server ausgehandelt, neue Schlüssel alle paar Minuten über UDP-Port 51833
-innerhalb des Mesh. Rosenpass, NetBirds ältere Post-Quanten-Option, bleibt aus. Im Strict-Modus ist jeder Peer ohne ML-KEM abgeschnitten,
-auch Home Assistant, wenn es ML-KEM aus hat.
+innerhalb des Mesh. TECHO5s Firewall lässt neue Schlüssel von Peers ab dem Release nach v1.6.76
+herein ([HuskerMinion/techo5#1016](https://github.com/HuskerMinion/techo5/issues/1016)). Davor
+funktionieren die Verbindungen und bleiben quantenresistent, aber neue Schlüssel, die ein Peer zum
+Gerät hin anstößt, gehen verloren. Rosenpass, NetBirds ältere Post-Quanten-Option, bleibt aus. Im
+Strict-Modus ist jeder Peer ohne ML-KEM abgeschnitten, auch Home Assistant, wenn es ML-KEM aus hat.
 
 ## Im Alltag
 
