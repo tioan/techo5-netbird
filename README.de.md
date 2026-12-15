@@ -78,6 +78,7 @@ Alle auf dem Echo Show 8 (2. Generation):
 | v1.6.54 | v0.2.0 | NetBirds Client 0.83.2: Updates von Hand über v0.1.1 mit dem `arm64`- und dem `arm`-Build (0.81.4 gelöscht, derselbe Peer, direkte Verbindungen); Katalog-Modus erneut nachgestellt: eine laufende Installation von Hand übernommen, ein zweiter Katalog-Supervisor ließ den ersten und dessen Daemon in Ruhe; zurück zu v0.1.1 von Hand, Peer unverändert |
 | v1.6.54 | v0.2.1 | NetBird auf warn: in einer Stunde 8 KB auf den Flash geschrieben und 3 Logzeilen, gegenüber etwa 290 KB pro Stunde mit v0.1.1; Updates von Hand über v0.1.1 mit dem `arm64`- und dem `arm`-Build; Katalog-Modus nachgestellt: Installation von Hand übernommen, derselbe Peer, ihr Log auf stdout; zurück zu v0.1.1 von Hand, Peer unverändert |
 | v1.6.57 | v0.2.2 | NetBirds Client 0.84.0: Updates von Hand über v0.1.1 mit dem `arm64`- und dem `arm`-Build (0.81.4 gelöscht, derselbe Peer, direkte Verbindungen); `up` mit den Flags des Add-ons und dem Setup-Key aus `NB_SETUP_KEY` besteht die neue Flag-Prüfung von 0.84.0; zurück zu v0.1.1 von Hand, Peer unverändert |
+| v1.6.76 | v0.3.0 (Test-Build) | NetBirds Client 0.85.1: Update von Hand über v0.1.1 mit dem `arm64`-Build (0.81.4 gelöscht, derselbe Peer); `go test` auf dem Gerät; `pq-mlkem` aus, permissive und strict, je zweimal: quantenresistente Verbindungen genau mit den Peers, die ML-KEM eingeschaltet haben, die übrigen ohne (permissive) oder abgeschnitten (strict), das Profil bei jedem Wechsel gesetzt; TECHO5s Firewall verwarf neue Schlüssel, die Peers zum Gerät hin anstießen ([HuskerMinion/techo5#1016](https://github.com/HuskerMinion/techo5/issues/1016)); zurück zu v0.1.1 von Hand, Peer unverändert |
 
 Versionen vor v1.6.45 sind nicht getestet.
 
@@ -218,6 +219,29 @@ später hinzugekommene. Das Add-on begrenzt die Auswahl auf die freigegebenen Ne
 innerhalb von 15 Sekunden, falls eine weitere Route auftaucht. Beim Ein- oder Ausschalten der Routen
 startet NetBird neu. Das Gerät routet nie für andere und nutzt keinen Exit-Node.
 
+## Post-Quanten-Schlüssel (ML-KEM)
+
+Standardmäßig aus. NetBirds ML-KEM-Austausch (ab NetBird 0.85.0) ergänzt jede WireGuard-Verbindung um
+einen Post-Quanten-Preshared-Key. So lässt sich heute mitgeschnittener Verkehr auch später nicht mit
+einem Quantencomputer entschlüsseln. Eine Verbindung bekommt den Schlüssel nur, wenn beide Seiten
+ML-KEM eingeschaltet haben:
+
+```sh
+techo5-netbird pq-mlkem permissive   # Schlüssel mit Peers, die es eingeschaltet haben, sonst wie bisher
+techo5-netbird pq-mlkem strict       # gar keine Verbindung zu Peers ohne ML-KEM
+techo5-netbird pq-mlkem off          # Verbindungen ohne den Schlüssel (Standard)
+techo5-netbird pq-mlkem              # eingestellten Modus anzeigen
+```
+
+Ein neuer Modus startet NetBird neu. `status` zeigt den eingestellten Modus und den, mit dem NetBird
+läuft, und wie viele verbundene Peers eine quantenresistente Verbindung haben. Der erste Schlüssel
+wird über NetBirds Signal-Server ausgehandelt, neue Schlüssel alle paar Minuten über UDP-Port 51833
+innerhalb des Mesh. TECHO5s Firewall lässt neue Schlüssel von Peers ab dem Release nach v1.6.76
+herein ([HuskerMinion/techo5#1016](https://github.com/HuskerMinion/techo5/issues/1016)). Davor
+funktionieren die Verbindungen und bleiben quantenresistent, aber neue Schlüssel, die ein Peer zum
+Gerät hin anstößt, gehen verloren. Rosenpass, NetBirds ältere Post-Quanten-Option, bleibt aus. Im
+Strict-Modus ist jeder Peer ohne ML-KEM abgeschnitten, auch Home Assistant, wenn es ML-KEM aus hat.
+
 ## Im Alltag
 
 ```sh
@@ -225,7 +249,7 @@ techo5-netbird status
 ```
 
 Zeigt, ob das Add-on beim Booten startet, ob NetBird läuft und verbunden ist, unter welchem Namen und
-welcher Adresse, welche Routen genutzt werden und was gegebenenfalls nicht stimmt. Das Log liegt unter
+welcher Adresse, welche Routen genutzt werden, den ML-KEM-Modus und was gegebenenfalls nicht stimmt. Das Log liegt unter
 `/data/techo5-netbird/techo5-netbird.log` und enthält auch NetBirds Warnungen und Fehler. Ab 1 MB wird es
 als `.1` gesichert und neu begonnen.
 

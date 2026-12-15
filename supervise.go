@@ -28,13 +28,17 @@ var (
 
 // supervisorStatus is what the supervisor last found, in the run folder, for the status command.
 type supervisorStatus struct {
-	PID     int       `json:"pid"`
-	Client  string    `json:"client"`
-	Running bool      `json:"running"`
-	State   string    `json:"state,omitempty"`
-	Name    string    `json:"name,omitempty"`
-	IP      string    `json:"ip,omitempty"`
-	Routes  []string  `json:"routes_in_use,omitempty"`
+	PID     int      `json:"pid"`
+	Client  string   `json:"client"`
+	Running bool     `json:"running"`
+	State   string   `json:"state,omitempty"`
+	Name    string   `json:"name,omitempty"`
+	IP      string   `json:"ip,omitempty"`
+	Routes  []string `json:"routes_in_use,omitempty"`
+	// PQ is the ML-KEM mode the daemon runs, and PQPeers how many connected peers' links have a
+	// post-quantum preshared key.
+	PQ      pqMode    `json:"pq_mlkem_in_use,omitempty"`
+	PQPeers int       `json:"pq_peers,omitempty"`
 	Problem string    `json:"problem,omitempty"`
 	Since   time.Time `json:"since"`
 }
@@ -45,6 +49,8 @@ type supervisor struct {
 	// routesOn is whether the running daemon was started to take routes; reselect, that the routes are
 	// to be selected again (routes.go).
 	routesOn, reselect bool
+	// pq is the ML-KEM mode the running daemon was started with.
+	pq pqMode
 }
 
 func (s *supervisor) publish(fn func(st *supervisorStatus)) {
@@ -196,15 +202,15 @@ func (s *supervisor) runOnce(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	routesOn := len(cfg.Routes) > 0
-	changed, err := enforceProfile(profilePath(), routesOn)
+	routesOn, pq := len(cfg.Routes) > 0, cfg.pqMode()
+	changed, err := enforceProfile(profilePath(), routesOn, pq)
 	if err != nil {
 		return fmt.Errorf("NetBird's profile: %w", err)
 	}
 	if len(changed) > 0 {
 		logf("NetBird's profile set to the add-on's settings: %v", changed)
 	}
-	s.routesOn, s.reselect = routesOn, routesOn
+	s.routesOn, s.reselect, s.pq = routesOn, routesOn, pq
 
 	// The daemon is told to stop when the thread that started it ends, and that thread is kept for as long
 	// as it runs, so a supervisor that is killed does not leave it behind.
@@ -226,7 +232,7 @@ func (s *supervisor) runOnce(ctx context.Context) error {
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("starting NetBird: %w", err)
 	}
-	logf("NetBird's daemon started (pid %d), routes from the mesh %v", cmd.Process.Pid, onOff(routesOn))
+	logf("NetBird's daemon started (pid %d), routes from the mesh %v, ML-KEM %s", cmd.Process.Pid, onOff(routesOn), pq)
 	s.publish(func(st *supervisorStatus) { *st = supervisorStatus{Running: true} })
 	exited := make(chan error, 1)
 	go func() { exited <- cmd.Wait() }()
@@ -270,6 +276,12 @@ func (s *supervisor) runOnce(ctx context.Context) error {
 				logf("starting NetBird again: routes from the mesh %s", onOff(on))
 				return nil
 			}
+			// The daemon reads ML-KEM from its profile when it starts.
+			if pq := cfg.pqMode(); pq != s.pq {
+				halt()
+				logf("starting NetBird again: ML-KEM %s", pq)
+				return nil
+			}
 			s.reselect = s.routesOn
 			if err := poll(); err != nil {
 				return err
@@ -305,6 +317,7 @@ func (s *supervisor) poll(ctx context.Context) {
 	s.routes(ctx, st)
 	s.publish(func(p *supervisorStatus) {
 		*p = supervisorStatus{Running: true, State: st.DaemonStatus}
+		p.PQ, p.PQPeers = st.pqInUse()
 		if st.DaemonStatus == connected {
 			p.Name, p.IP, p.Routes = st.name(), st.IP, st.routesInUse()
 		}

@@ -6,7 +6,25 @@ All notable changes to techo5-netbird. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
+### Added
+
+- `techo5-netbird pq-mlkem off|permissive|strict`: NetBird's post-quantum ML-KEM exchange
+  (netbirdio/netbird#7098), off by default. Permissive adds a post-quantum preshared key to links
+  with peers that have it on and keeps the others as they were; strict connects only to such peers.
+  The mode is kept in `config.json` (`pq_mlkem`), said on `join`, and written into a joined device's
+  profile before NetBird starts; a new mode restarts NetBird. `status` shows the mode set, the one
+  NetBird runs, and how many connected peers have a quantum-resistant link. Rosenpass stays off. New
+  keys a peer starts toward the device need TECHO5's release after v1.6.76, whose firewall lets them
+  in on `netbird0` ([HuskerMinion/techo5#1016](https://github.com/HuskerMinion/techo5/issues/1016));
+  before it, links keep working and stay quantum-resistant.
+
 ### Changed
+
+- NetBird's client 0.85.1 instead of 0.84.0, pinned by its size and SHA-256 as before. An update
+  fetches it and deletes 0.84.0. 0.85.0 brought the ML-KEM exchange; with it off, links are as
+  before.
 
 - The add-on is built with Go 1.26.11 instead of 1.26.0, with the Go standard library's security
   fixes since 1.26.0. `go.mod` names the toolchain, and the release and CI workflows build with it.
@@ -98,7 +116,8 @@ The first release: NetBird for TECHO5 devices as an add-on outside TECHO5, as pr
 - READMEs in English and German, and [docs/client-binary.md](https://github.com/tioan/techo5-netbird/blob/main/docs/client-binary.md) on why the add-on
   uses NetBird's own binary.
 
-[Unreleased]: https://github.com/tioan/techo5-netbird/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/tioan/techo5-netbird/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/tioan/techo5-netbird/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/tioan/techo5-netbird/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/tioan/techo5-netbird/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/tioan/techo5-netbird/compare/v0.1.1...v0.2.0

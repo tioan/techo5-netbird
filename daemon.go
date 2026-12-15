@@ -50,14 +50,17 @@ var cli = func(ctx context.Context, extraEnv []string, args ...string) ([]byte, 
 }
 
 // upArgs joins the device: everything the network could give it is refused, but routes to the networks
-// listed (routes.go), and the client's own firewall kept on for the access policies. Each is said
-// outright: the client keeps only what it is told. profileSettings says the same for a joined profile.
-func upArgs(mgmt, name string, routesOn bool) []string {
+// listed (routes.go), and the client's own firewall kept on for the access policies. ML-KEM is as the
+// add-on's setting says; Rosenpass stays off either way (NetBird runs ML-KEM when both are on). Each is
+// said outright: the client keeps only what it is told. profileSettings says the same for a joined
+// profile.
+func upArgs(mgmt, name string, routesOn bool, pq pqMode) []string {
 	return []string{"up",
 		"--management-url=" + mgmt, "--hostname=" + name, "--interface-name=" + iface,
 		"--disable-dns", fmt.Sprintf("--disable-client-routes=%v", !routesOn), "--disable-server-routes",
 		"--disable-firewall=false", "--disable-ipv6",
-		"--allow-server-ssh=false", "--enable-rosenpass=false", "--disable-auto-connect=false"}
+		"--allow-server-ssh=false", "--enable-rosenpass=false", "--disable-auto-connect=false",
+		fmt.Sprintf("--enable-pq-mlkem=%v", pq.enabled()), fmt.Sprintf("--pq-mlkem-strict=%v", pq.strict())}
 }
 
 // daemonStatus is the part of the client's status --json read here.
@@ -65,9 +68,15 @@ type daemonStatus struct {
 	DaemonStatus string `json:"daemonStatus"`
 	IP           string `json:"netbirdIp"`
 	FQDN         string `json:"fqdn"`
+	// MLKEMEnabled and MLKEMStrict are the ML-KEM mode the daemon runs, from NetBird 0.85.0 on.
+	MLKEMEnabled bool `json:"mlkemEnabled"`
+	MLKEMStrict  bool `json:"mlkemStrict"`
 	Peers        struct {
 		Details []struct {
+			Status   string   `json:"status"`
 			Networks []string `json:"networks"` // the routes in use through this peer
+			// QuantumResistant is whether this peer's link has a post-quantum preshared key.
+			QuantumResistant bool `json:"quantumResistance"`
 		} `json:"details"`
 	} `json:"peers"`
 	Management struct {
@@ -119,6 +128,25 @@ func (st daemonStatus) routesInUse() []string {
 	}
 	slices.Sort(out)
 	return out
+}
+
+// pqInUse is the ML-KEM mode the daemon runs, and how many of its connected peers have a link with a
+// post-quantum preshared key.
+func (st daemonStatus) pqInUse() (pqMode, int) {
+	m := pqOff
+	switch {
+	case st.MLKEMEnabled && st.MLKEMStrict:
+		m = pqStrict
+	case st.MLKEMEnabled:
+		m = pqPermissive
+	}
+	n := 0
+	for _, p := range st.Peers.Details {
+		if p.QuantumResistant && p.Status == connected {
+			n++
+		}
+	}
+	return m, n
 }
 
 func needsKey(s string) bool {

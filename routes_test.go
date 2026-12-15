@@ -59,7 +59,7 @@ func TestParseRoutes(t *testing.T) {
 	}
 }
 
-// What `netbird networks list` says (client/cmd/networks.go, v0.84.0).
+// What `netbird networks list` says (client/cmd/networks.go, v0.85.1).
 const networksList = `Available Networks:
 
   - ID: home-lan

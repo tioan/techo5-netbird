@@ -71,6 +71,7 @@ All on the Echo Show 8 (2nd gen):
 | v1.6.54 | v0.2.0 | NetBird's client 0.83.2: updates by hand over v0.1.1 with the `arm64` and the `arm` build (0.81.4 deleted, same peer, direct links); catalog mode simulated again: took over a running install by hand, and a second catalog supervisor left the first and its daemon alone; back to v0.1.1 by hand, peer unchanged |
 | v1.6.54 | v0.2.1 | NetBird at warn: over an hour 8 KB written to flash and 3 log lines, against about 290 KB an hour with v0.1.1; updates by hand over v0.1.1 with the `arm64` and the `arm` build; catalog mode simulated: took over the install by hand, same peer, its log on stdout; back to v0.1.1 by hand, peer unchanged |
 | v1.6.57 | v0.2.2 | NetBird's client 0.84.0: updates by hand over v0.1.1 with the `arm64` and the `arm` build (0.81.4 deleted, same peer, direct links); `up` with the add-on's flags and the setup key from `NB_SETUP_KEY` passes 0.84.0's new flag checks; back to v0.1.1 by hand, peer unchanged |
+| v1.6.76 | v0.3.0 (test build) | NetBird's client 0.85.1: update by hand over v0.1.1 with the `arm64` build (0.81.4 deleted, same peer); `go test` on the device; `pq-mlkem` off, permissive and strict, twice each: quantum-resistant links exactly with the peers that have ML-KEM on, the others plain (permissive) or cut off (strict), the profile set on each change; TECHO5's firewall dropped the new keys peers started toward the device ([HuskerMinion/techo5#1016](https://github.com/HuskerMinion/techo5/issues/1016)); back to v0.1.1 by hand, peer unchanged |
 
 Releases before v1.6.45 have not been tried.
 
@@ -206,6 +207,28 @@ selection to the listed networks, and selects again within 15 seconds when anoth
 Turning routes on or off restarts NetBird. The device never routes for others and takes no exit
 node.
 
+## Post-quantum keys (ML-KEM)
+
+Off until you turn it on. NetBird's ML-KEM exchange (from NetBird 0.85.0 on) adds a post-quantum
+preshared key to each WireGuard link, so traffic recorded today cannot be decrypted later with a
+quantum computer. Both ends need it on for a link to get the key:
+
+```sh
+techo5-netbird pq-mlkem permissive   # the key with peers that have it on, links as before with the rest
+techo5-netbird pq-mlkem strict       # no link at all to peers that do not have it on
+techo5-netbird pq-mlkem off          # links without the key (the default)
+techo5-netbird pq-mlkem              # the mode set
+```
+
+A new mode restarts NetBird. `status` shows the mode set and the one NetBird runs, with how many
+connected peers have a quantum-resistant link. The first key is agreed over NetBird's Signal server,
+and new keys every few minutes over UDP port 51833 inside the mesh. TECHO5's firewall lets new keys
+from peers in from the release after v1.6.76 on
+([HuskerMinion/techo5#1016](https://github.com/HuskerMinion/techo5/issues/1016)); before it, the
+links work and stay quantum-resistant, but new keys a peer starts toward the device are lost.
+Rosenpass, NetBird's older post-quantum option, stays off. Strict mode cuts off every peer without
+ML-KEM, Home Assistant's included if it has it off.
+
 ## Day to day
 
 ```sh
@@ -213,7 +236,7 @@ techo5-netbird status
 ```
 
 It says whether the add-on starts at boot, whether NetBird runs and is connected, under which name
-and address, the routes in use, and what is wrong if anything is. The log is
+and address, the routes in use, the ML-KEM mode, and what is wrong if anything is. The log is
 `/data/techo5-netbird/techo5-netbird.log`, NetBird's warnings and errors included. At 1 MB it is kept as `.1`
 and a new one is begun.
 

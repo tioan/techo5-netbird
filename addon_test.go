@@ -63,16 +63,68 @@ func TestRoutesInUse(t *testing.T) {
 }
 
 func TestUpArgs(t *testing.T) {
-	args := strings.Join(upArgs("https://nb.example.com", "kitchen", false), " ")
+	args := strings.Join(upArgs("https://nb.example.com", "kitchen", false, pqOff), " ")
 	for _, want := range []string{"--interface-name=netbird0", "--disable-dns", "--disable-client-routes=true",
 		"--disable-server-routes", "--disable-firewall=false", "--disable-ipv6", "--allow-server-ssh=false",
-		"--enable-rosenpass=false", "--hostname=kitchen", "--management-url=https://nb.example.com"} {
+		"--enable-rosenpass=false", "--hostname=kitchen", "--management-url=https://nb.example.com",
+		"--enable-pq-mlkem=false", "--pq-mlkem-strict=false"} {
 		if !strings.Contains(args, want) {
 			t.Errorf("%q missing in %s", want, args)
 		}
 	}
-	if !strings.Contains(strings.Join(upArgs("x", "y", true), " "), "--disable-client-routes=false") {
+	if !strings.Contains(strings.Join(upArgs("x", "y", true, pqOff), " "), "--disable-client-routes=false") {
 		t.Error("routes on not said")
+	}
+	for pq, want := range map[pqMode][]string{
+		pqPermissive: {"--enable-pq-mlkem=true", "--pq-mlkem-strict=false"},
+		pqStrict:     {"--enable-pq-mlkem=true", "--pq-mlkem-strict=true"},
+	} {
+		args := upArgs("x", "y", false, pq)
+		for _, w := range append(want, "--enable-rosenpass=false") {
+			if !slices.Contains(args, w) {
+				t.Errorf("%s: %q missing in %v", pq, w, args)
+			}
+		}
+	}
+}
+
+func TestParsePQMode(t *testing.T) {
+	for in, want := range map[string]pqMode{"": pqOff, "off": pqOff, " Permissive ": pqPermissive, "STRICT": pqStrict} {
+		if got, err := parsePQMode(in); err != nil || got != want {
+			t.Errorf("%q: %q %v", in, got, err)
+		}
+	}
+	for _, in := range []string{"on", "true", "permissive strict"} {
+		if got, err := parsePQMode(in); err == nil || got != pqOff {
+			t.Errorf("%q taken as %q", in, got)
+		}
+	}
+	if pqOff.enabled() || pqOff.strict() || !pqPermissive.enabled() || pqPermissive.strict() || !pqStrict.enabled() || !pqStrict.strict() {
+		t.Error("modes as NetBird's settings")
+	}
+	if m := (config{PQMLKEM: "maybe"}).pqMode(); m != pqOff {
+		t.Errorf("unknown mode taken as %q", m)
+	}
+}
+
+func TestPQInUse(t *testing.T) {
+	st, err := parseStatus([]byte(`{"daemonStatus":"Connected","mlkemEnabled":true,"mlkemStrict":false,
+		"peers":{"details":[{"status":"Connected","quantumResistance":true},{"status":"Connected","quantumResistance":false},
+		{"status":"Idle","quantumResistance":true}]}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m, n := st.pqInUse(); m != pqPermissive || n != 1 {
+		t.Errorf("%q %d", m, n)
+	}
+	st.MLKEMStrict = true
+	if m, _ := st.pqInUse(); m != pqStrict {
+		t.Errorf("strict: %q", m)
+	}
+	// A client before 0.85.0 says nothing of ML-KEM.
+	st, _ = parseStatus([]byte(`{"daemonStatus":"Connected"}`))
+	if m, n := st.pqInUse(); m != pqOff || n != 0 {
+		t.Errorf("old client: %q %d", m, n)
 	}
 }
 
@@ -88,7 +140,7 @@ func TestEnforceProfile(t *testing.T) {
 	}
 
 	// No profile yet: nothing to do (join says it).
-	if changed, err := enforceProfile(profile, true); err != nil || changed != nil {
+	if changed, err := enforceProfile(profile, true, pqOff); err != nil || changed != nil {
 		t.Fatal(changed, err)
 	}
 	if _, err := os.Stat(profile); !os.IsNotExist(err) {
@@ -98,8 +150,8 @@ func TestEnforceProfile(t *testing.T) {
 	// A profile as TECHO5's built-in NetBird joined it before #595: firewall off. The rest is kept.
 	os.WriteFile(profile, []byte(`{"PrivateKey":"abc","WgIface":"netbird0","DisableClientRoutes":true,"DisableServerRoutes":true,
 		"DisableDNS":true,"DisableFirewall":true,"DisableIPv6":true,"ServerSSHAllowed":false,"RosenpassEnabled":false,
-		"DisableAutoConnect":false,"ManagementURL":{"Scheme":"https","Host":"nb.example.com"}}`), 0o600)
-	changed, err := enforceProfile(profile, false)
+		"DisableAutoConnect":false,"MLKEMEnabled":false,"MLKEMStrict":false,"ManagementURL":{"Scheme":"https","Host":"nb.example.com"}}`), 0o600)
+	changed, err := enforceProfile(profile, false, pqOff)
 	if err != nil || !slices.Equal(changed, []string{"DisableFirewall"}) {
 		t.Fatalf("changed %v %v", changed, err)
 	}
@@ -109,7 +161,7 @@ func TestEnforceProfile(t *testing.T) {
 
 	// Set right already: left as it is, byte for byte.
 	b, _ := os.ReadFile(profile)
-	if changed, err := enforceProfile(profile, false); err != nil || changed != nil {
+	if changed, err := enforceProfile(profile, false, pqOff); err != nil || changed != nil {
 		t.Fatal(changed, err)
 	}
 	if b2, _ := os.ReadFile(profile); !bytes.Equal(b, b2) {
@@ -118,7 +170,7 @@ func TestEnforceProfile(t *testing.T) {
 
 	// Routes on, and a profile that drifted (another interface, SSH and DNS on): each set back.
 	os.WriteFile(profile, []byte(`{"WgIface":"wt0","DisableDNS":false,"ServerSSHAllowed":true}`), 0o600)
-	changed, err = enforceProfile(profile, true)
+	changed, err = enforceProfile(profile, true, pqOff)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,8 +183,27 @@ func TestEnforceProfile(t *testing.T) {
 		t.Errorf("mode = %v", fi.Mode().Perm())
 	}
 
+	// ML-KEM turned on, then strict, then off again: the profile follows the add-on's setting.
+	for _, step := range []struct {
+		pq             pqMode
+		enabled, strct bool
+		changed        []string
+	}{
+		{pqPermissive, true, false, []string{"MLKEMEnabled"}},
+		{pqStrict, true, true, []string{"MLKEMStrict"}},
+		{pqOff, false, false, []string{"MLKEMEnabled", "MLKEMStrict"}},
+	} {
+		changed, err := enforceProfile(profile, true, step.pq)
+		if err != nil || !slices.Equal(changed, step.changed) {
+			t.Errorf("%s: changed %v %v", step.pq, changed, err)
+		}
+		if c := read(); c["MLKEMEnabled"] != step.enabled || c["MLKEMStrict"] != step.strct || c["RosenpassEnabled"] != false {
+			t.Errorf("%s: profile %v", step.pq, c)
+		}
+	}
+
 	os.WriteFile(profile, []byte("{"), 0o600)
-	if _, err := enforceProfile(profile, true); err == nil {
+	if _, err := enforceProfile(profile, true, pqOff); err == nil {
 		t.Error("no error for a broken profile")
 	}
 }
@@ -372,11 +443,17 @@ func TestConfigRoundTrip(t *testing.T) {
 	if err != nil || c.Management != "" || c.Routes != nil {
 		t.Fatal(c, err)
 	}
-	if err := saveConfig(config{Management: "https://nb.example.com", Joined: true, Routes: []string{"192.168.1.0/24"}}); err != nil {
+	if c.pqMode() != pqOff {
+		t.Errorf("ML-KEM at first: %q", c.pqMode())
+	}
+	if err := saveConfig(config{Management: "https://nb.example.com", Joined: true, Routes: []string{"192.168.1.0/24"}, PQMLKEM: "strict"}); err != nil {
 		t.Fatal(err)
 	}
+	if b, _ := os.ReadFile(configPath()); !strings.Contains(string(b), `"pq_mlkem": "strict"`) {
+		t.Errorf("config.json: %s", b)
+	}
 	c, err = loadConfig()
-	if err != nil || c.Management != "https://nb.example.com" || !c.Joined || !slices.Equal(c.Routes, []string{"192.168.1.0/24"}) {
+	if err != nil || c.Management != "https://nb.example.com" || !c.Joined || !slices.Equal(c.Routes, []string{"192.168.1.0/24"}) || c.pqMode() != pqStrict {
 		t.Fatal(c, err)
 	}
 	if fi, _ := os.Stat(configPath()); fi.Mode().Perm() != 0o600 {

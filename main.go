@@ -30,6 +30,9 @@ manager (Add-ons card) or, installed by hand, from rc.local.
   techo5-netbird routes              the networks routes from the mesh are taken to
   techo5-netbird routes NET...       take routes to these networks only (e.g. 192.168.1.0/24)
   techo5-netbird routes --clear      take no routes from the mesh
+  techo5-netbird pq-mlkem [off|permissive|strict]
+                                     NetBird's post-quantum ML-KEM exchange: off, with peers
+                                     that take part, or no link to peers that do not
   techo5-netbird migrate             take over TECHO5's built-in NetBird's peer, with no new key
   techo5-netbird uninstall [--purge] stop it and no longer start it at boot; --purge also
                                      deletes the peer's identity and everything else of it
@@ -65,6 +68,8 @@ func main() {
 		err = showStatus()
 	case "routes":
 		err = routesCmd(args)
+	case "pq-mlkem":
+		err = pqCmd(args)
 	case "migrate":
 		err = migrate()
 	case "uninstall":
@@ -226,7 +231,7 @@ func join(args []string) error {
 		return err
 	}
 	name := deviceName()
-	out, err := cli(ctx, []string{"NB_SETUP_KEY=" + key}, upArgs(mgmt, name, len(cfg.Routes) > 0)...)
+	out, err := cli(ctx, []string{"NB_SETUP_KEY=" + key}, upArgs(mgmt, name, len(cfg.Routes) > 0, cfg.pqMode())...)
 	if err != nil {
 		return fmt.Errorf("joining: %s", orElse(lastLine(scrub(out, key)), err.Error()))
 	}
@@ -276,6 +281,12 @@ func showStatus() error {
 	}
 	fmt.Printf("management:  %s\n", shownURL(orElse(cfg.Management, defaultManagement)))
 	fmt.Printf("routes:      %s\n", orElse(strings.Join(cfg.Routes, " "), "none taken from the mesh"))
+	pq, err := parsePQMode(cfg.PQMLKEM)
+	if err != nil {
+		fmt.Printf("pq-mlkem:    %v; taken as off\n", err)
+	} else {
+		fmt.Printf("pq-mlkem:    %s\n", pq)
+	}
 	if supervisorPID() == 0 {
 		fmt.Println("supervisor:  not running")
 		if err := preflight(); err != nil {
@@ -303,6 +314,9 @@ func showStatus() error {
 	}
 	if len(st.Routes) > 0 {
 		fmt.Printf("in use:      %s\n", strings.Join(st.Routes, " "))
+	}
+	if st.PQ != "" {
+		fmt.Printf("pq in use:   %s, %d connected peers quantum-resistant\n", st.PQ, st.PQPeers)
 	}
 	if st.Problem != "" {
 		fmt.Printf("problem:     %s\n", st.Problem)
@@ -438,5 +452,42 @@ func uninstall(args []string) error {
 		return err
 	}
 	fmt.Printf("%s deleted. Remove the device under Peers in your NetBird dashboard too.\n", home)
+	return nil
+}
+
+func pqCmd(args []string) error {
+	cfg, err := loadConfig()
+	if err != nil {
+		return err
+	}
+	if len(args) == 0 {
+		fmt.Println(cfg.pqMode())
+		return nil
+	}
+	if len(args) > 1 {
+		return errors.New("one mode: off, permissive or strict")
+	}
+	pq, err := parsePQMode(args[0])
+	if err != nil {
+		return err
+	}
+	cfg.PQMLKEM = string(pq)
+	if pq == pqOff {
+		cfg.PQMLKEM = ""
+	}
+	if err := saveConfig(cfg); err != nil {
+		return err
+	}
+	switch pq {
+	case pqOff:
+		fmt.Println("ML-KEM off: links without a post-quantum key")
+	case pqPermissive:
+		fmt.Println("ML-KEM permissive: a post-quantum key with peers that take part, links as before with the rest")
+	case pqStrict:
+		fmt.Println("ML-KEM strict: no link to peers that do not take part")
+	}
+	if poke() {
+		fmt.Println("the supervisor is told; a new mode starts NetBird again")
+	}
 	return nil
 }
