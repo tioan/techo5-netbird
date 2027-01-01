@@ -33,6 +33,8 @@ manager (Add-ons card) or, installed by hand, from rc.local.
   techo5-netbird pq-mlkem [off|permissive|strict]
                                      NetBird's post-quantum ML-KEM exchange: off, with peers
                                      that take part, or no link to peers that do not
+  techo5-netbird dns [off|on]        ask NetBird's resolver for names first, so the device finds
+                                     the peers by name
   techo5-netbird migrate             take over TECHO5's built-in NetBird's peer, with no new key
   techo5-netbird uninstall [--purge] stop it and no longer start it at boot; --purge also
                                      deletes the peer's identity and everything else of it
@@ -70,6 +72,8 @@ func main() {
 		err = routesCmd(args)
 	case "pq-mlkem":
 		err = pqCmd(args)
+	case "dns":
+		err = dnsCmd(args)
 	case "migrate":
 		err = migrate()
 	case "uninstall":
@@ -287,6 +291,7 @@ func showStatus() error {
 	} else {
 		fmt.Printf("pq-mlkem:    %s\n", pq)
 	}
+	fmt.Printf("dns:         %s\n", onOff(cfg.DNS))
 	if supervisorPID() == 0 {
 		fmt.Println("supervisor:  not running")
 		if err := preflight(); err != nil {
@@ -317,6 +322,12 @@ func showStatus() error {
 	}
 	if st.PQ != "" {
 		fmt.Printf("pq in use:   %s, %d connected peers quantum-resistant\n", st.PQ, st.PQPeers)
+	}
+	switch {
+	case st.DNS != "":
+		fmt.Printf("dns in use:  %s\n", st.DNS)
+	case st.DNSProblem != "" || cfg.DNS:
+		fmt.Printf("dns in use:  none: %s\n", orElse(st.DNSProblem, "NetBird is not connected"))
 	}
 	if st.Problem != "" {
 		fmt.Printf("problem:     %s\n", st.Problem)
@@ -442,6 +453,10 @@ func uninstall(args []string) error {
 		fmt.Println("the supervisor is stopped")
 	}
 	stopDaemons(sockPath())
+	// A supervisor that was killed left its entry there.
+	if err := editResolvConf(withoutResolver); err != nil {
+		fmt.Printf("NetBird's resolver may still be in %s: %v\n", resolvConf, err)
+	}
 	// The run folder holds only the stopped supervisor's lock, status and socket.
 	_ = os.RemoveAll(runDir)
 	if !purge {
@@ -488,6 +503,40 @@ func pqCmd(args []string) error {
 	}
 	if poke() {
 		fmt.Println("the supervisor is told; a new mode starts NetBird again")
+	}
+	return nil
+}
+
+func dnsCmd(args []string) error {
+	cfg, err := loadConfig()
+	if err != nil {
+		return err
+	}
+	if len(args) == 0 {
+		fmt.Println(onOff(cfg.DNS))
+		return nil
+	}
+	if len(args) > 1 {
+		return errors.New("one setting: off or on")
+	}
+	switch strings.ToLower(args[0]) {
+	case "on":
+		cfg.DNS = true
+	case "off":
+		cfg.DNS = false
+	default:
+		return fmt.Errorf("%q: off or on", args[0])
+	}
+	if err := saveConfig(cfg); err != nil {
+		return err
+	}
+	if cfg.DNS {
+		fmt.Println("DNS on: NetBird's resolver is asked first, then the network's own name server; enter names in full")
+	} else {
+		fmt.Println("DNS off: only the network's own name server is asked")
+	}
+	if poke() {
+		fmt.Println("the supervisor is told; NetBird keeps running")
 	}
 	return nil
 }

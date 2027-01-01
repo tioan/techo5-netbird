@@ -21,9 +21,10 @@ It runs NetBird the way TECHO5's built-in NetBird did:
   ports 6053, 8181 (the setup page, only while Remote setup is on) and 22 (SSH, if you turned it on),
   and ping. The add-on does not start NetBird unless that firewall rule is in place. NetBird's access
   policies narrow it further, per peer; a policy can never open more.
-- **The device takes nothing from the network.** No DNS, no IPv6, no NetBird SSH server, no routes
-  (unless you list networks: see [Routes from the mesh](#routes-from-the-mesh)). It routes nothing of
-  its own into the mesh and is no exit node. The client sends NetBird no metrics.
+- **The device takes nothing from the network.** No IPv6, no NetBird SSH server, no DNS (unless you
+  turn it on: see [Names from the mesh](#names-from-the-mesh)) and no routes (unless you list networks:
+  see [Routes from the mesh](#routes-from-the-mesh)). It routes nothing of its own into the mesh and is
+  no exit node. The client sends NetBird no metrics.
 - **NetBird's client, as NetBird publishes it.** The add-on downloads NetBird's own release archive for
   arm64 and checks its size and SHA-256 against the values pinned in this release before it unpacks
   it. Why it doesn't build its own: [docs/client-binary.md](docs/client-binary.md).
@@ -72,6 +73,7 @@ All on the Echo Show 8 (2nd gen):
 | v1.6.54 | v0.2.1 | NetBird at warn: over an hour 8 KB written to flash and 3 log lines, against about 290 KB an hour with v0.1.1; updates by hand over v0.1.1 with the `arm64` and the `arm` build; catalog mode simulated: took over the install by hand, same peer, its log on stdout; back to v0.1.1 by hand, peer unchanged |
 | v1.6.57 | v0.2.2 | NetBird's client 0.84.0: updates by hand over v0.1.1 with the `arm64` and the `arm` build (0.81.4 deleted, same peer, direct links); `up` with the add-on's flags and the setup key from `NB_SETUP_KEY` passes 0.84.0's new flag checks; back to v0.1.1 by hand, peer unchanged |
 | v1.6.76 | v0.3.0 (test build) | NetBird's client 0.85.1: update by hand over v0.1.1 with the `arm64` build (0.81.4 deleted, same peer); `go test` on the device; `pq-mlkem` off, permissive and strict, twice each: quantum-resistant links exactly with the peers that have ML-KEM on, the others plain (permissive) or cut off (strict), the profile set on each change; TECHO5's firewall dropped the new keys peers started toward the device ([HuskerMinion/techo5#1016](https://github.com/HuskerMinion/techo5/issues/1016)); back to v0.1.1 by hand, peer unchanged |
+| v1.6.93 | v0.4.0 (test build) | NetBird's client 0.86.1, with the `arm` build in place of a catalog install's v0.3.0 (0.85.1 deleted, same peer); `go test` on the device; `dns on` and `off`, twice each step: a peer and an internet name looked up, NetBird kept running, `/etc/resolv.conf` as before once off; the entry back within 15 seconds after a DHCP renewal and a new lease, out at once with NetBird killed or the add-on stopped, out after 18 seconds with NetBird hanging, and there again after a reboot; back to v0.3.0, settings and peer unchanged |
 
 Releases before v1.6.45 have not been tried.
 
@@ -207,6 +209,29 @@ selection to the listed networks, and selects again within 15 seconds when anoth
 Turning routes on or off restarts NetBird. The device never routes for others and takes no exit
 node.
 
+## Names from the mesh
+
+Off until you turn it on. Then the device finds your peers by their NetBird names, say a media server
+that is only on the mesh:
+
+```sh
+techo5-netbird dns on    # ask NetBird's resolver first
+techo5-netbird dns off   # only your own network's name server (the default)
+techo5-netbird dns       # the setting
+```
+
+Enter names in full, as `<name>.<your peer domain>`: the device does not find the short name. NetBird's
+resolver answers for your peers and for the domains in your NetBird network's DNS settings. Every other
+name still goes to your own network's name server, your router as a rule.
+
+For this, the add-on puts the resolver's address ahead of the name servers in `/etc/resolv.conf`, and
+only while the resolver answers. It looks every 15 seconds, and takes the address out again when NetBird
+is not connected, does not answer or is stopped, so the device keeps its other names. NetBird does not
+restart for it. `status` shows the setting, and the address in use or why there is none.
+
+**What you hand over:** whoever manages your NetBird account can then answer for any name the device
+looks up, not only for your peers' names: a nameserver group for all domains is enough.
+
 ## Post-quantum keys (ML-KEM)
 
 Off until you turn it on. NetBird's ML-KEM exchange (from NetBird 0.85.0 on) adds a post-quantum
@@ -236,9 +261,9 @@ techo5-netbird status
 ```
 
 It says whether the add-on starts at boot, whether NetBird runs and is connected, under which name
-and address, the routes in use, the ML-KEM mode, and what is wrong if anything is. The log is
-`/data/techo5-netbird/techo5-netbird.log`, NetBird's warnings and errors included. At 1 MB it is kept as `.1`
-and a new one is begun.
+and address, the routes in use, the DNS setting, the ML-KEM mode, and what is wrong if anything is. The
+log is `/data/techo5-netbird/techo5-netbird.log`, NetBird's warnings and errors included. At 1 MB it is
+kept as `.1` and a new one is begun.
 
 The add-on restarts NetBird if it exits: after 5 seconds at first, then up to 5 minutes apart. It
 waits while a check fails (no firewall rule, no encryption key, TECHO5's NetBird or Tailscale on) and

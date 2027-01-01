@@ -23,6 +23,8 @@ type config struct {
 	Routes []string `json:"routes,omitempty"`
 	// PQMLKEM is NetBird's post-quantum ML-KEM key exchange (pqMode): off at first.
 	PQMLKEM string `json:"pq_mlkem,omitempty"`
+	// DNS is whether the device asks NetBird's resolver for names first (dns.go): not at first.
+	DNS bool `json:"dns,omitempty"`
 }
 
 // pqMode is how the device uses NetBird's ML-KEM exchange, which adds a post-quantum preshared key to

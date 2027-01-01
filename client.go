@@ -24,7 +24,7 @@ import (
 // The NetBird client this release of the add-on runs: NetBird's own release archive, as NetBird
 // published it, pinned by size and SHA-256 (docs/client-binary.md). A new NetBird version is a new
 // release of the add-on, after it was tested on a device.
-const clientVersion = "0.85.1"
+const clientVersion = "0.86.1"
 
 type pinned struct {
 	URL    string
@@ -35,8 +35,8 @@ type pinned struct {
 // clientArchive is a variable, for tests.
 var clientArchive = pinned{
 	URL:    "https://github.com/netbirdio/netbird/releases/download/v" + clientVersion + "/netbird_" + clientVersion + "_linux_arm64.tar.gz",
-	Size:   15189900,
-	SHA256: "5596f95dad42fbfe95520f467620a3a34fe32656f8b4b79b79fe2be6fb015866",
+	Size:   15218100,
+	SHA256: "7715a3e396af81231412bfe63dbbd5ce6d1121532b8a56d0302f8a811da5b065",
 }
 
 // clientFile is the name NetBird's archive has beside the program in a catalog install: TECHO5's add-on

@@ -68,6 +68,8 @@ type daemonStatus struct {
 	DaemonStatus string `json:"daemonStatus"`
 	IP           string `json:"netbirdIp"`
 	FQDN         string `json:"fqdn"`
+	// Address is netbirdIp as the client says it, with its network's prefix length; IP is without.
+	Address string `json:"-"`
 	// MLKEMEnabled and MLKEMStrict are the ML-KEM mode the daemon runs, from NetBird 0.85.0 on.
 	MLKEMEnabled bool `json:"mlkemEnabled"`
 	MLKEMStrict  bool `json:"mlkemStrict"`
@@ -105,8 +107,8 @@ func parseStatus(out []byte) (daemonStatus, error) {
 	if err := json.Unmarshal(out, &st); err != nil {
 		return st, err
 	}
-	// The address comes with its network's prefix length.
-	st.IP, _, _ = strings.Cut(st.IP, "/")
+	st.Address = st.IP
+	st.IP, _, _ = strings.Cut(st.Address, "/")
 	return st, nil
 }
 
