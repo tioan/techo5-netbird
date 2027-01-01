@@ -6,6 +6,16 @@ All notable changes to techo5-netbird. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `techo5-netbird dns on|off`: names from the mesh, off by default. On, the add-on puts NetBird's
+  resolver ahead of the name servers in `/etc/resolv.conf` while it answers, and takes it out when
+  NetBird is not connected, does not answer or is stopped; the device's own name servers stay in the
+  file for every other name. Names have to be entered in full. The setting is kept in `config.json`
+  (`dns`) and does not restart NetBird, whose own handling of the system's DNS stays off. `status`
+  shows the setting, and the resolver's address or why it is not in use. What turning it on hands over
+  is in the README.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added

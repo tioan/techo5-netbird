@@ -16,7 +16,8 @@ import (
 // the profile before the daemon starts. Every one is what join says outright too (upArgs).
 //
 // The device takes nothing from the network: no DNS, no server routes, no IPv6, no SSH server, no
-// Rosenpass, and no client routes unless networks are listed (routes.go). Its own firewall is on, so
+// Rosenpass, and no client routes unless networks are listed (routes.go). DNS is off here with the
+// add-on's DNS setting on too: the add-on does that part itself (dns.go). Its own firewall is on, so
 // the owner's access policies decide which ports each peer reaches, under TECHO5's tailnet chain, which
 // stays the ceiling. Its interface is netbird0, the name TECHO5's firewall knows it by. ML-KEM is as the
 // add-on's setting says (pqMode), so a profile changed by hand is set back to it too.

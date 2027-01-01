@@ -37,10 +37,14 @@ type supervisorStatus struct {
 	Routes  []string `json:"routes_in_use,omitempty"`
 	// PQ is the ML-KEM mode the daemon runs, and PQPeers how many connected peers' links have a
 	// post-quantum preshared key.
-	PQ      pqMode    `json:"pq_mlkem_in_use,omitempty"`
-	PQPeers int       `json:"pq_peers,omitempty"`
-	Problem string    `json:"problem,omitempty"`
-	Since   time.Time `json:"since"`
+	PQ      pqMode `json:"pq_mlkem_in_use,omitempty"`
+	PQPeers int    `json:"pq_peers,omitempty"`
+	// DNS is the address of NetBird's resolver while resolv.conf has it, and DNSProblem why it has not,
+	// with the setting on (dns.go).
+	DNS        string    `json:"dns_in_use,omitempty"`
+	DNSProblem string    `json:"dns_problem,omitempty"`
+	Problem    string    `json:"problem,omitempty"`
+	Since      time.Time `json:"since"`
 }
 
 type supervisor struct {
@@ -51,12 +55,15 @@ type supervisor struct {
 	routesOn, reselect bool
 	// pq is the ML-KEM mode the running daemon was started with.
 	pq pqMode
+	// dns and dnsProblem are what useResolver last did, as the status says it.
+	dns, dnsProblem string
 }
 
 func (s *supervisor) publish(fn func(st *supervisorStatus)) {
 	before := s.st
 	fn(&s.st)
 	s.st.PID, s.st.Client = os.Getpid(), clientVersion
+	s.st.DNS, s.st.DNSProblem = s.dns, s.dnsProblem
 	if s.st.Problem != before.Problem && s.st.Problem != "" {
 		logf("%s", s.st.Problem)
 	}
@@ -98,6 +105,8 @@ func runSupervisor() error {
 	}()
 
 	logf("started, NetBird's client %s", clientVersion)
+	// A supervisor that was killed left its entry in resolv.conf, for a resolver that went with it.
+	s.useResolver("", "")
 	if catalog {
 		takeOver()
 	}
@@ -236,7 +245,10 @@ func (s *supervisor) runOnce(ctx context.Context) error {
 	s.publish(func(st *supervisorStatus) { *st = supervisorStatus{Running: true} })
 	exited := make(chan error, 1)
 	go func() { exited <- cmd.Wait() }()
-	halt := func() { stop(); <-exited }
+	// The resolver goes with the daemon: out of resolv.conf before the daemon is stopped, and once it
+	// exited by itself.
+	halt := func() { s.useResolver("", ""); stop(); <-exited }
+	defer s.useResolver("", "")
 
 	tick := time.NewTicker(pollEvery)
 	defer tick.Stop()
@@ -307,9 +319,12 @@ func onOff(b bool) string {
 	return "off"
 }
 
-// poll reads the daemon's status, keeps the routes to the listed networks, and says what it found.
+// poll reads the daemon's status, keeps the routes to the listed networks and NetBird's resolver in
+// resolv.conf while it is to be there, and says what it found.
 func (s *supervisor) poll(ctx context.Context) {
 	st, err := status(ctx)
+	// With no status there is no connection either, as far as anyone can tell.
+	s.useResolver(wantResolver(ctx, st))
 	if err != nil {
 		s.publish(func(p *supervisorStatus) { *p = supervisorStatus{Running: true, Problem: ""} })
 		return
