@@ -6,6 +6,8 @@ All notable changes to techo5-netbird. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2027-01-01
+
 ### Added
 
 - `techo5-netbird dns on|off`: names from the mesh, off by default. On, the add-on puts NetBird's
@@ -132,7 +134,8 @@ The first release: NetBird for TECHO5 devices as an add-on outside TECHO5, as pr
 - READMEs in English and German, and [docs/client-binary.md](https://github.com/tioan/techo5-netbird/blob/main/docs/client-binary.md) on why the add-on
   uses NetBird's own binary.
 
-[Unreleased]: https://github.com/tioan/techo5-netbird/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/tioan/techo5-netbird/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/tioan/techo5-netbird/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/tioan/techo5-netbird/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/tioan/techo5-netbird/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/tioan/techo5-netbird/compare/v0.2.0...v0.2.1
