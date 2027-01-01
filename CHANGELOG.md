@@ -16,6 +16,12 @@ All notable changes to techo5-netbird. The format follows
   shows the setting, and the resolver's address or why it is not in use. What turning it on hands over
   is in the README.
 
+### Changed
+
+- NetBird's client 0.86.1 instead of 0.85.1, pinned by its size and SHA-256 as before. An update
+  fetches it and deletes 0.85.1. From 0.86.0 on, packet loss no longer drops control messages on links
+  through a relay over QUIC, where the relay has 0.86.0 too.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added
