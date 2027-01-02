@@ -273,7 +273,9 @@ looks again every minute.
 
 - **TECHO5 updates** leave the add-on alone: it lives on userdata, and TECHO5 (or `rc.local`) starts it
   again.
-- **Add-on updates from the card:** on the Add-ons card, or the add-on's update entity in Home Assistant.
+- **Add-on updates from the card:** on the Add-ons card. The add-on's update entity in Home Assistant shows
+  them too, but cannot install one that brings a newer NetBird: TECHO5 takes your agreement to a changed
+  client only on the card.
 - **Add-on updates by hand:** run `python3 tools/install.py <device>` again (after a `git pull`). It replaces
   the old one and starts again; the peer and the settings are kept. A release that pins a newer
   NetBird downloads it, and removes the old one. What changed is in [CHANGELOG.md](CHANGELOG.md).

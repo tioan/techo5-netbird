@@ -290,8 +290,9 @@ TECHO5s NetBird oder Tailscale eingeschaltet), wartet es und prüft jede Minute 
 
 - **TECHO5-Updates** betreffen das Add-on nicht: Es liegt auf userdata, und TECHO5 (oder `rc.local`)
   startet es wieder.
-- **Add-on-Updates über die Karte:** auf der Karte „Add-ons“ oder über die Update-Entity des Add-ons in
-  Home Assistant.
+- **Add-on-Updates über die Karte:** auf der Karte „Add-ons“. Die Update-Entity des Add-ons in Home
+  Assistant zeigt sie auch an, kann aber keines installieren, das ein neueres NetBird mitbringt: Einem
+  geänderten Client stimmst du bei TECHO5 nur auf der Karte zu.
 - **Add-on-Updates von Hand:** Nach einem `git pull` einfach `python3 tools/install.py <gerät>` erneut
   ausführen. Die neue Version ersetzt die alte und startet neu, Peer und Einstellungen bleiben
   erhalten. Legt ein Release eine neuere NetBird-Version fest, wird sie heruntergeladen und die alte
